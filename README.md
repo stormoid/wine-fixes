@@ -14,3 +14,7 @@ Crashes at startup under Wine with a page fault in `graphicsenginedx10+0x334cf`.
 Tested on Ubuntu 24.04, Wine 9.0 and wine-ge-8-26, DXVK 2.3, RTX 2070 Super.
 
 No game files are included. The scripts patch your own copy.
+
+## License
+
+The scripts and text here are dedicated to the public domain under [CC0 1.0](LICENSE). Use them however you like, no credit needed.
