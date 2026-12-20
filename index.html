@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Tested fixes for Windows games that crash under Wine, Proton and DXVK on Linux.">
+<title>Wine fixes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141812);--ink:light-dark(#1b2117,#e6eadf);--mut:light-dark(#4d5747,#a9b3a0);--line:light-dark(#d9ddd3,#2d3528);--panel:light-dark(#f1f3ee,#1c2219);--olive:#2a3324;--acc:#ff6b1a;--accink:light-dark(#b9470a,#ff8a45)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Saira Condensed","Arial Narrow",sans-serif;line-height:1.05;margin:0 0 .5em}
+h1{font-size:clamp(36px,5.4vw,54px);font-weight:700}
+h2{font-size:clamp(28px,3.6vw,38px);font-weight:700}
+h3{font-size:22px;font-weight:600}
+p{margin:0 0 1em;max-width:68ch}
+a{color:var(--accink)}
+code,pre{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:14px}
+code{background:var(--panel);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+pre{margin:0;padding:16px 18px;overflow-x:auto;background:#10140e;color:#dfe8d6;border-radius:0 0 10px 10px;line-height:1.5}
+pre code{background:none;padding:0;overflow-wrap:normal}
+.band{padding-block:clamp(32px,5vw,72px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top{background:#1f261a;color:#eef2e6;padding:10px max(5vw,16px)}
+.top .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 24px}
+.top a{color:#eef2e6;text-decoration:none}
+.brand{font:700 24px "Saira Condensed",sans-serif;display:flex;align-items:center;gap:10px;min-height:44px}
+.brand svg{width:28px;height:28px}
+.top nav{display:flex;gap:20px;font-weight:600;font-size:15px}
+.top nav a{padding:10px 0}
+.top nav a:hover{color:var(--acc)}
+.hero{background:var(--olive);color:#eef2e6}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:center}
+.hero p{color:#cdd6c3;font-size:17.5px}
+.hero h1 span{color:var(--acc)}
+.hero code{background:#3a4632;color:#fff}
+.meta{color:#b3bea8;font-size:14.5px;margin-bottom:14px}
+.facts{display:flex;flex-wrap:wrap;gap:12px 36px;margin-top:24px}
+.facts div{font-family:"Saira Condensed",sans-serif;font-size:34px;font-weight:700;line-height:1;color:#fff}
+.facts small{display:block;font:13.5px/1.3 "IBM Plex Sans",sans-serif;color:#b3bea8;margin-top:6px}
+svg.hud{width:100%;height:auto;display:block;max-height:440px}
+.toc{display:flex;gap:6px 22px;white-space:nowrap;padding:12px max(5vw,16px);border-bottom:1px solid var(--line);background:var(--bg);position:relative;z-index:2}
+.toc a{color:var(--ink);text-decoration:none;font-weight:600;font-size:15px;padding:8px 0}
+.toc a:hover,.toc a:focus-visible{color:var(--accink)}
+@media(min-width:900px){.toc{position:sticky;top:0}}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:clamp(24px,4vw,48px)}
+.lede{font-size:18.5px;line-height:1.6}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+.steps li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:14px;align-items:start}
+.steps b.n{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--olive);color:#fff;font:700 20px "Saira Condensed",sans-serif}
+.steps li p{margin:0}
+.flow{display:grid;gap:8px}
+.flow div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 16px;border-radius:8px;background:var(--panel);border-left:4px solid var(--line)}
+.alt .flow div{background:var(--bg)}
+.flow div.bad{border-left-color:var(--acc)}
+.flow div.ok{border-left-color:#5c9a3c}
+.flow span{font-size:13.5px;color:var(--mut);text-align:end}
+.flow .bad span{color:var(--accink);font-weight:600}
+.code{margin:0 0 20px}
+.code header{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#222a1d;color:#cfd8c4;padding:6px 8px 6px 16px;border-radius:10px 10px 0 0;font-size:14px}
+button.copy{font:600 14px "IBM Plex Sans",sans-serif;min-height:44px;min-width:80px;padding:0 16px;border-radius:8px;border:1px solid #4a5740;background:#2f3a28;color:#eef2e6;cursor:pointer}
+button.copy:hover{background:#3a4831}
+button:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:start;padding:12px 14px 12px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:"Saira Condensed",sans-serif;font-size:18px;font-weight:600}
+.note{background:var(--panel);border-radius:10px;padding:18px 20px}
+.note p:last-child{margin:0}
+.alt{background:var(--panel)}
+.alt .note{background:var(--bg)}
+.term{background:#10140e;border-radius:12px;border:1px solid #3d4a35;box-shadow:0 18px 40px rgba(0,0,0,.35);overflow:hidden}
+.term .bar{display:flex;align-items:center;gap:7px;padding:10px 14px;background:#1f261a;border-bottom:1px solid #3d4a35}
+.term .bar i{width:12px;height:12px;border-radius:50%;background:#4a5740}
+.term .bar i:first-child{background:#ff6b1a}
+.term .bar span{margin-left:8px;color:#a9b3a0;font-size:13px}
+.term pre{border-radius:0;background:none;color:#cfd8c4;font-size:clamp(12.5px,1.3vw,14.5px);padding:18px 20px 22px}
+.term .p{color:#bfe8a6}.term .e{color:#ff8a45}.term .k{color:#bfe8a6;font-weight:600}
+.term .cur{display:inline-block;width:.6em;height:1.1em;background:#bfe8a6;vertical-align:text-bottom;margin-left:4px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.term .cur{animation:none}}
+.col{max-width:720px;margin:0 auto}
+.phead{padding-block:clamp(28px,4vw,48px)}
+.phead h1{font-size:clamp(34px,4.6vw,48px);margin:0}
+.prose h2{font-size:30px;margin:1.6em 0 .4em}
+.prose pre{border-radius:10px;margin:0 0 1.2em}
+.prose .code pre{border-radius:0 0 10px 10px}
+.prose ul{padding-left:1.2em;margin:0}.prose li{margin-bottom:.5em}
+details{margin:0 0 1em;border:1px solid var(--line);border-radius:10px;padding:0 16px}
+details[open]{padding-bottom:4px}
+summary::-webkit-details-marker{display:none}summary::before{content:"+";width:1.4em;color:var(--accink);font-weight:600}details[open] summary::before{content:"−"}
+summary{cursor:pointer;list-style:none;font-weight:600;min-height:44px;display:flex;align-items:center;font-family:"IBM Plex Mono",monospace;font-size:15px}
+.posts{display:grid;gap:0;border-top:1px solid var(--line)}
+.post{display:grid;grid-template-columns:160px minmax(0,1fr) auto;gap:8px 28px;align-items:baseline;padding:24px 0;border-bottom:1px solid var(--line);text-decoration:none;color:var(--ink)}
+.post time{color:var(--mut);font-size:15px}
+.post h3{margin:0 0 6px;font-size:28px}
+.post p{margin:0;color:var(--mut)}
+.post .go{font-weight:600;color:var(--accink);white-space:nowrap}
+.post:hover h3,.post:focus-visible h3{color:var(--accink)}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.tags span{font-size:13px;padding:2px 10px;border-radius:99px;background:var(--panel);color:var(--mut)}
+.about{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:clamp(20px,3vw,40px)}
+.about div{border-top:3px solid var(--olive);padding-top:14px}
+:root[data-theme=dark] .about div{border-top-color:#5d6d52}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .about div{border-top-color:#5d6d52}}
+.back{display:inline-flex;align-items:center;min-height:44px;color:#eef2e6;font-weight:600;text-decoration:none;margin-bottom:8px}
+.back:hover{color:var(--acc)}
+footer{background:var(--olive);color:#b3bea8;font-size:14px}
+footer p{margin:0}
+[hidden]{display:none!important}
+@media(max-width:820px){.hero .wrap{grid-template-columns:minmax(0,1fr)}.post{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13.5px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;white-space:normal;font-weight:600}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="top">
+ <div class="wrap">
+  <a class="brand" href="#"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M10.5 15.5 L21.5 15.5 Q21.2 20.5 16 21 Q10.8 20.5 10.5 15.5 Z" fill="#ff6b1a"/><path d="M9.5 4 h13 q1 11 -6.5 17 q-7.5 -6 -6.5 -17 Z M16 21 v6 M11 28 h10" fill="none" stroke="#bfe8a6" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>Wine fixes</a>
+  <nav aria-label="Blog"><a href="#">Posts</a><a href="#about">About</a></nav>
+ </div>
+</header>
+
+<!-- ===================== HOME ===================== -->
+<main id="home">
+ <section class="hero band">
+  <div class="wrap">
+   <div>
+    <h1>Windows games that crash under Wine, <span>fixed</span></h1>
+    <p>Fix logs for Windows games that won't run properly under Wine, Proton or DXVK. Each post covers one game: what breaks, why it breaks, and the smallest change that gets it running, tested before it goes up.</p>
+    <div class="facts">
+     <div>1 post<small>more as games get fixed</small></div>
+     <div>Wine · Proton · DXVK<small>tested on real hardware</small></div>
+    </div>
+   </div>
+   <div class="term" role="img" aria-label="Terminal showing a game crashing under Wine, a patch being applied, and the game then running">
+    <div class="bar"><i></i><i></i><i></i><span>bash</span></div>
+<pre><span class="p">$</span> wine Game.exe
+fixme:d3d10:d3d10_effect_IsValid stub!
+<span class="e">wine: Unhandled page fault on read
+  access to 00000000</span>
+
+<span class="p">$</span> winedbg --command bt Game.exe
+=&gt;0 graphicsenginedx10+0x334cf
+  1 graphicsenginedx10+0x33e74
+
+<span class="p">$</span> python3 fix.py ./Game
+patched at offset 0x328a7 (75 -&gt; EB)
+
+<span class="p">$</span> wine Game.exe
+<span class="k">main menu loaded, still running</span><b class="cur"></b></pre>
+   </div>
+  </div>
+ </section>
+
+ <section class="band">
+  <div class="wrap">
+   <h2>Posts</h2>
+   <div class="posts" id="list"></div>
+  </div>
+ </section>
+
+ <section class="band alt" id="about">
+  <div class="wrap">
+   <h2>About this blog</h2>
+   <div class="about">
+    <div><h3>What's here</h3><p>Working fixes for Windows games on Linux, old and new, each one tested before it's posted. Every post says which Wine, DXVK and driver versions it was tested on.</p></div>
+    <div><h3>What isn't</h3><p>No game files. Patches come as scripts or byte offsets that you apply to your own copy, with a backup and a way to undo.</p></div>
+    <div><h3>Where fixes go next</h3><p>When a bug belongs to Wine itself, the aim is a report upstream, so one day the workaround isn't needed.</p></div>
+   </div>
+  </div>
+ </section>
+</main>
+
+<!-- ===================== POST: Strike Fighters 2 ===================== -->
+<article id="post-sf2-crash-fix" hidden>
+ <header class="hero band phead">
+  <div class="col">
+   <a class="back" href="#">← All posts</a>
+   <div class="meta"><time datetime="2026-12-19">December 19, 2026</time> · Wine 9.0 · DXVK 2.3</div>
+   <h1>Fixing the Strike Fighters 2 startup crash under Wine</h1>
+  </div>
+ </header>
+
+ <div class="band prose">
+  <div class="col">
+   <p>Strike Fighters 2 installs fine under Wine, then crashes as soon as it goes fullscreen:</p>
+<pre><code>wine: Unhandled page fault on read access to 00000000
+  in graphicsenginedx10 (+0x334cf)</code></pre>
+
+   <h2>Cause</h2>
+   <p>After loading each shader effect, the game calls <code>ID3D10Effect::IsValid()</code>. In Wine that function is a stub that always returns FALSE. That's still true in Wine 9.0, wine-ge-8-26 and GE-Proton10-25. The game drops the effect, then uses the null pointer.</p>
+   <p>The effect itself loads fine, so the fix is to skip the check: turn the <code>jne</code> after the call into a <code>jmp</code>.</p>
+
+   <h2>Fix</h2>
+   <p>Use DXVK 2.x, because 3.x fails on Wine 9 with "No adapters found". Install the D3DX runtimes, then patch one byte in <code>Core/GraphicsEngineDX10.dll</code>: at offset <code>0x328A7</code>, change <code>75</code> to <code>EB</code>.</p>
+   <div class="code">
+    <header><span>bash</span><button class="copy" type="button" data-for="sh">Copy</button></header>
+<pre id="sh"><code>export WINEPREFIX=~/Games/sf2/pfx
+winetricks -q d3dx9 d3dx10_43 d3dcompiler_43 vcrun2005 vcrun2008 dxvk2030
+wine SF2_complete_setup.exe          # keep the default install folder
+
+GAME="$WINEPREFIX/drive_c/Program Files (x86)/ThirdWire/Strike Fighters 2"
+python3 sf2-isvalid-patch.py "$GAME"
+cd "$GAME" &amp;&amp; wine StrikeFighters2.exe</code></pre>
+   </div>
+
+   <details>
+    <summary>sf2-isvalid-patch.py</summary>
+    <p>It finds the instruction by byte pattern, keeps a <code>.orig</code> backup, and leaves unknown DLL versions alone. Run it with <code>--revert</code> to undo the patch.</p>
+    <div class="code">
+     <header><span>python</span><button class="copy" type="button" data-for="py">Copy</button></header>
+<pre id="py"><code>#!/usr/bin/env python3
+# Strike Fighters 2: skip the ID3D10Effect::IsValid() check that Wine fails.
+# Usage: python3 sf2-isvalid-patch.py "/path/to/Strike Fighters 2" [--revert]
+import os, shutil, sys
+
+PATTERN = bytes.fromhex("8b510c50ffd285c075238b45ec")  # call IsValid; test eax,eax; jne
+JNE_AT = 8
+
+if len(sys.argv) &lt; 2:
+    sys.exit("usage: sf2-isvalid-patch.py GAME_DIR [--revert]")
+dll = os.path.join(sys.argv[1], "Core", "GraphicsEngineDX10.dll")
+bak = dll + ".orig"
+if "--revert" in sys.argv:
+    shutil.copy2(bak, dll); sys.exit("restored original")
+data = bytearray(open(dll, "rb").read())
+if data.count(PATTERN[:JNE_AT] + b"\xeb" + PATTERN[JNE_AT + 1:]) == 1:
+    sys.exit("already patched")
+if data.count(PATTERN) != 1:
+    sys.exit("unknown DLL version, nothing changed")
+off = data.find(PATTERN) + JNE_AT
+if not os.path.exists(bak):
+    shutil.copy2(dll, bak)
+data[off] = 0xEB
+open(dll, "wb").write(data)
+print(f"patched at {off:#x}")</code></pre>
+    </div>
+   </details>
+
+   <h2>Notes</h2>
+   <ul>
+    <li>Tested on SF2 Complete with all theaters and both expansions, on Ubuntu 24.04 with Wine 9.0 and wine-ge-8-26, DXVK 2.3, and an RTX 2070 Super.</li>
+    <li>Downloads: <a href="sf2/sf2-isvalid-patch.py">sf2-isvalid-patch.py</a> and a <a href="sf2/strike-fighters-2-lutris.yml">Lutris installer</a> that does all of the above (<code>lutris -i strike-fighters-2-lutris.yml</code>).</li>
+    <li>A game patch that replaces the DLL undoes the fix. Run the script again.</li>
+    <li>On multiple monitors, switch to windowed mode if fullscreen opens on the wrong screen.</li>
+    <li>Share the script, not the patched DLL. The DLL is ThirdWire's file.</li>
+   </ul>
+  </div>
+ </div>
+</article>
+
+<footer class="band" style="padding-block:24px">
+ <div class="wrap"><p>Wine fixes: community compatibility notes. Not affiliated with any game publisher; game names are trademarks of their owners.</p></div>
+</footer>
+
+<script>
+{
+ // Newest first. To add a post: add an entry here and an <article id="post-SLUG" hidden> above.
+ const posts = [
+  { slug: 'sf2-crash-fix', date: '2026-12-19', when: 'December 19, 2026',
+    title: 'Fixing the Strike Fighters 2 startup crash under Wine',
+    sum: 'Wine\'s ID3D10Effect::IsValid() always returns FALSE, so the game crashes at startup. One patched byte fixes it.',
+    tags: ['Strike Fighters 2', 'Direct3D 10', 'DXVK'] }
+ ];
+ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+ document.getElementById('list').innerHTML = posts.map(p =>
+  `<a class="post" href="#${p.slug}"><time datetime="${p.date}">${p.when}</time><div><h3>${esc(p.title)}</h3><p>${esc(p.sum)}</p><div class="tags">${p.tags.map(t => `<span>${esc(t)}</span>`).join('')}</div></div><span class="go">Read →</span></a>`
+ ).join('');
+
+ const home = document.getElementById('home');
+ const arts = [...document.querySelectorAll('article[id^="post-"]')];
+ let shown = null;
+ const route = () => {
+  const h = location.hash.slice(1);
+  let art = document.getElementById('post-' + h);
+  if (!art) { const el = h && document.getElementById(h); art = el ? el.closest('article[id^="post-"]') : null; }
+  const changed = art !== shown;
+  home.hidden = !!art;
+  for (const a of arts) a.hidden = a !== art;
+  shown = art;
+  if (art) document.title = art.querySelector('h1').textContent + ' · Wine fixes';
+  else document.title = 'Wine fixes';
+  const target = h && document.getElementById(h);
+  if (target && !target.matches('article') && target.id !== 'post-' + h) target.scrollIntoView();
+  else if (changed) scrollTo(0, 0);
+ };
+ addEventListener('hashchange', route);
+ route();
+
+ for (const b of document.querySelectorAll('button.copy')) {
+  b.addEventListener('click', async () => {
+   const t = document.getElementById(b.dataset.for).textContent;
+   try { await navigator.clipboard.writeText(t); b.textContent = 'Copied'; }
+   catch (e) { b.textContent = 'Select & copy'; }
+   setTimeout(() => { b.textContent = 'Copy'; }, 1600);
+  });
+ }
+}
+</script>
+</body>
+</html>

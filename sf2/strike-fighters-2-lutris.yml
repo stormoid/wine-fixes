@@ -1,0 +1,125 @@
+name: Strike Fighters 2
+game_slug: strike-fighters-2
+version: Complete (offline installer)
+slug: strike-fighters-2-complete-installer
+runner: wine
+
+script:
+  description: |-
+    Installs Strike Fighters 2 Complete from the ThirdWire offline installer
+    (SF2_complete_setup.exe). Click through the game's installer and keep the
+    default install folder.
+
+    Wine's ID3D10Effect::IsValid() is a stub that always returns FALSE, which makes
+    the game crash at startup (page fault in GraphicsEngineDX10.dll). This installer
+    flips one jump in that DLL so the game skips the check. A backup is kept as
+    Core/GraphicsEngineDX10.dll.orig.
+
+    DXVK is pinned to v2.3: DXVK 3.x fails with "No adapters found" on Wine 8/9.
+    Tested with wine-ge-8-26 and Wine 9.0.
+  notes: |-
+    If an official game patch replaces Core/GraphicsEngineDX10.dll, the crash
+    comes back. Re-run the patch with:
+    python3 "<prefix>/sf2-isvalid-patch.py" "<prefix>/drive_c/Program Files (x86)/ThirdWire/Strike Fighters 2"
+
+  files:
+  - setup: N/A:Select SF2_complete_setup.exe
+
+  game:
+    arch: win64
+    prefix: $GAMEDIR
+    exe: $GAMEDIR/drive_c/Program Files (x86)/ThirdWire/Strike Fighters 2/StrikeFighters2.exe
+    working_dir: $GAMEDIR/drive_c/Program Files (x86)/ThirdWire/Strike Fighters 2
+    launch_configs:
+    - name: Vietnam
+      exe: $GAMEDIR/drive_c/Program Files (x86)/ThirdWire/Strike Fighters 2/StrikeFighters2 Vietnam.exe
+      working_dir: $GAMEDIR/drive_c/Program Files (x86)/ThirdWire/Strike Fighters 2
+    - name: Europe
+      exe: $GAMEDIR/drive_c/Program Files (x86)/ThirdWire/Strike Fighters 2/StrikeFighters2 Europe.exe
+      working_dir: $GAMEDIR/drive_c/Program Files (x86)/ThirdWire/Strike Fighters 2
+    - name: Israel
+      exe: $GAMEDIR/drive_c/Program Files (x86)/ThirdWire/Strike Fighters 2/StrikeFighters2 Israel.exe
+      working_dir: $GAMEDIR/drive_c/Program Files (x86)/ThirdWire/Strike Fighters 2
+    - name: North Atlantic
+      exe: $GAMEDIR/drive_c/Program Files (x86)/ThirdWire/Strike Fighters 2/StrikeFighters2 NorthAtlantic.exe
+      working_dir: $GAMEDIR/drive_c/Program Files (x86)/ThirdWire/Strike Fighters 2
+    - name: Expansion 1
+      exe: $GAMEDIR/drive_c/Program Files (x86)/ThirdWire/Strike Fighters 2/StrikeFighters2 Exp1.exe
+      working_dir: $GAMEDIR/drive_c/Program Files (x86)/ThirdWire/Strike Fighters 2
+    - name: Expansion 2
+      exe: $GAMEDIR/drive_c/Program Files (x86)/ThirdWire/Strike Fighters 2/StrikeFighters2 Exp2.exe
+      working_dir: $GAMEDIR/drive_c/Program Files (x86)/ThirdWire/Strike Fighters 2
+
+  installer:
+  - task:
+      name: create_prefix
+      arch: win64
+      prefix: $GAMEDIR
+  - task:
+      name: winetricks
+      app: d3dx9 d3dx10_43 d3dcompiler_43 vcrun2005 vcrun2008
+      prefix: $GAMEDIR
+      silent: true
+  - task:
+      name: wineexec
+      executable: setup
+      prefix: $GAMEDIR
+  - write_file:
+      file: $GAMEDIR/sf2-isvalid-patch.py
+      content: |
+        #!/usr/bin/env python3
+        """Strike Fighters 2 (ThirdWire) - Wine startup crash fix.
+
+        Wine's ID3D10Effect::IsValid() is a stub that always returns FALSE, so
+        GraphicsEngineDX10.dll discards every shader effect and then crashes on a
+        NULL pointer. This flips one conditional jump (jne -> jmp) so the game
+        skips that check. A backup is written next to the DLL.
+
+        Usage:  python3 sf2-isvalid-patch.py "/path/to/Strike Fighters 2"
+                python3 sf2-isvalid-patch.py "/path/to/Strike Fighters 2" --revert
+        """
+        import os, shutil, sys
+
+        PATTERN = bytes.fromhex("8b510c50ffd285c075238b45ec")  # call [vtbl+0Ch] (IsValid); test eax,eax; jne
+        JNE_AT = 8                                              # offset of the 0x75 byte inside PATTERN
+
+        def main():
+            if len(sys.argv) < 2:
+                sys.exit(__doc__)
+            dll = os.path.join(sys.argv[1], "Core", "GraphicsEngineDX10.dll")
+            bak = dll + ".orig"
+            if not os.path.isfile(dll):
+                sys.exit("not found: " + dll + " - was the game installed to the default folder?")
+            if "--revert" in sys.argv:
+                if not os.path.isfile(bak):
+                    sys.exit("no backup to restore")
+                shutil.copy2(bak, dll)
+                print("restored original DLL")
+                return
+            data = bytearray(open(dll, "rb").read())
+            patched = PATTERN[:JNE_AT] + b"\xeb" + PATTERN[JNE_AT + 1:]
+            if data.count(patched) == 1:
+                print("already patched")
+                return
+            if data.count(PATTERN) != 1:
+                sys.exit("pattern not found exactly once - unknown DLL version, nothing changed")
+            off = data.find(PATTERN) + JNE_AT
+            if not os.path.exists(bak):
+                shutil.copy2(dll, bak)
+            data[off] = 0xEB
+            open(dll, "wb").write(data)
+            print("patched %s at offset %#x (75 -> EB); backup: %s" % (dll, off, bak))
+
+        main()
+  - execute:
+      command: python3 "$GAMEDIR/sf2-isvalid-patch.py" "$GAMEDIR/drive_c/Program Files (x86)/ThirdWire/Strike Fighters 2"
+      disable_runtime: true
+      description: Patching GraphicsEngineDX10.dll for Wine
+
+  wine:
+    dxvk: true
+    dxvk_version: v2.3
+
+  system:
+    env:
+      WINEDEBUG: -all
